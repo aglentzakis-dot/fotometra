@@ -10,10 +10,10 @@ function gaNet(net,fromCache,ev){var p=Promise.resolve(net);try{ev&&ev.waitUntil
   return new Promise(function(ok){var done=false,t;function fin(r){if(!done){done=true;clearTimeout(t);ok(r)}}
     t=setTimeout(function(){fc().then(function(c){if(c){gaSlow=Date.now()+30000;fin(c)}})},GA_MS);
     p.then(function(r){if(r&&r.status>=500)fc().then(function(c){fin(c||r)});else fin(r)},function(){fc().then(function(c){fin(c||Response.error())})});});}
-const V = 'fotometra-2.9.10';
+const V = 'fotometra-2.9.11';
 const FILES = [
   './', './index.html','./plaisio.js', './efarmoges-mas.js', './metafora-rythmisi.js', './metafora-lipsi.js', './manifest.json',
-  './embed.js', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'
+  './embed.js', './antigrafa.js', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {
@@ -31,6 +31,11 @@ self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipW
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // Ξένες διευθύνσεις (Google, κ.λπ.) πάνε κατευθείαν στο δίκτυο: ούτε αποθηκεύονται
+  // ούτε αντικαθίστανται ποτέ από το index.html.
+  let sameOrigin = false;
+  try { sameOrigin = new URL(e.request.url).origin === self.location.origin; } catch (x) {}
+  if (!sameOrigin) return;
   e.respondWith(gaNet(
     fetch(e.request)
       .then(r => {
@@ -38,5 +43,8 @@ self.addEventListener('fetch', e => {
         caches.open(V).then(c => c.put(e.request, copy)).catch(() => {});
         return r;
       })
-      ,() => caches.match(e.request).then(r => r || caches.match('./index.html')),e));
+      // Το index.html δίνεται ως εφεδρικό ΜΟΝΟ σε πλοήγηση — ποτέ στη θέση αρχείου
+      // κώδικα ή εικόνας, που θα έσπαγε την εφαρμογή με παράξενο τρόπο.
+      ,() => caches.match(e.request).then(r =>
+        r || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined)),e));
 });

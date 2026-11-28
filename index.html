@@ -2,13 +2,14 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2.9.10">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vyqTA5FeSrQHoW2htg9SNSy3+02adoANWdih4dWJT3k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://aglentzakis-dot.github.io https://*.glenapps.gr; connect-src 'self' data: blob: https://aglentzakis-dot.github.io https://*.glenapps.gr; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="app-version" content="2.9.11">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EgiKzUMtHCii+Aa5F5nswLWrWdjiwscchp62HQzB0L8=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://aglentzakis-dot.github.io https://*.glenapps.gr https://*.googleusercontent.com; connect-src 'self' data: blob: https://aglentzakis-dot.github.io https://*.glenapps.gr https://accounts.google.com https://www.googleapis.com https://*.googleapis.com; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-src 'self' https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <script src="plaisio.js"></script>
 <script src="efarmoges-mas.js"></script>
 <script src="metafora-rythmisi.js"></script>
 <script src="metafora-lipsi.js"></script>
+<script src="antigrafa.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#1a2a4a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1452,6 +1453,10 @@ const MROWS={
   safe:()=>`
     <div class="row"><div class="rowmain"><b>Ασφάλεια δεδομένων</b><span id="mSafe">αντίγραφα, κάδος, ανάκτηση — τίποτα δεν χάνεται</span></div><button class="mini" id="mSafeB">Άνοιγμα</button></div>
     <div class="row"><div class="rowmain"><b>Αντίγραφο ασφαλείας (όλα)</b><span id="mBackSub">ένα αρχείο με όλες τις εργασίες και τις φωτογραφίες</span></div><button class="mini" id="mBack">Δημιουργία</button></div>
+    ${EMBED?'<div class="row"><div class="rowmain"><b>Αντίγραφο στο Google Drive</b><span>θέλει άνοιγμα της ΦωτοΜέτρα από μόνη της — μέσα στο Δρομολόγιο η σύνδεση Google δεν επιτρέπεται</span></div></div>'
+      :`<div class="row"><div class="rowmain"><b>Αντίγραφο στο Google Drive</b><span id="mGdSub">…</span></div><button class="mini" id="mGd">Σύνδεση</button></div>
+    <div class="row"><div class="rowmain"><b>Ανέβασμα στο Drive τώρα</b><span>χωρίς να περιμένεις το αυτόματο της ημέρας</span></div><button class="mini" id="mGdUp">Ανέβασμα</button></div>
+    <div class="row"><div class="rowmain"><b>Επαναφορά από το Drive</b><span>φέρνει πίσω τα πάντα σε νέο κινητό</span></div><button class="mini" id="mGdRest">Επαναφορά</button></div>`}
     <div class="row"><div class="rowmain"><b>Φάκελος αντιγράφων</b><span id="mFold">…</span></div><button class="mini" id="mFoldPick">Επιλογή φακέλου</button><button class="mini del" id="mFoldX" title="Να σταματήσει η χρήση του φακέλου" style="display:none">✕</button></div>
     <div class="row" id="mRestFRow"><div class="rowmain"><b>Επαναφορά από τον φάκελο</b><span>τα 10 νεότερα αντίγραφα — επαναφορά με ένα πάτημα</span></div><button class="mini" id="mRestF">Επαναφορά</button></div>
     <div class="row"><div class="rowmain"><b>Επαναφορά από αρχείο</b><span>φέρνει πίσω τα πάντα σε νέο κινητό ή μετά από καθάρισμα</span></div><button class="mini" id="mRest">Επαναφορά</button></div>
@@ -1488,6 +1493,10 @@ function bindMenu(){
   on('mBack',()=>{ closeSheet(); backupAll(); });
   on('mRest',()=>{ closeSheet(); $('fBack').click(); });
   on('mRestF',()=>{ folderRestoreSheet(); });
+  on('mGd',gdConnect);
+  on('mGdUp',()=>{ closeSheet(); gdUpload(); });
+  on('mGdRest',()=>{ gdRestoreSheet(false); });
+  if($('mGdSub')){ gdInit(); gdFillMenu(); }
   on('mFoldX',bkClearSheet);
   on('mFoldPick',async()=>{
     try{ const h=await bkPick(); toast(tr('Ορίστηκε ο φάκελος')+': '+h.name+' / '+BK_SUB); }
@@ -1788,7 +1797,18 @@ window.addEventListener('paste',e=>{ const it=[...(e.clipboardData?.items||[])].
 ------------------------------------------------------------------- */
 function native(){ return (typeof window!=='undefined'&&window.FotoMetraNative&&typeof window.FotoMetraNative.saveFile==='function')?window.FotoMetraNative:null; }
 function blobB64(b){ return new Promise(r=>{ const f=new FileReader(); f.onload=()=>r(String(f.result).split(',')[1]); f.readAsDataURL(b); }); }
-function b64Blob(s,t){ const bin=atob(s), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i); return new Blob([u],{type:t||'application/octet-stream'}); }
+// Δέχεται και σκέτο base64 και ολόκληρο «data:…;base64,…». Αν η εικόνα είναι
+// χαλασμένη γυρίζει null — ΠΟΤΕ δεν ρίχνει σφάλμα, για να μη χάνεται η εργασία.
+function b64Blob(s,t){
+  try{
+    if(!s) return null;
+    let d=String(s); const c=d.indexOf(',');
+    if(d.slice(0,5)==='data:'&&c>0){ const h=d.slice(0,c); if(!t){ const m=h.match(/^data:([^;,]+)/); if(m) t=m[1]; } d=d.slice(c+1); }
+    const bin=atob(d.replace(/\s/g,'')), u=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    return new Blob([u],{type:t||'application/octet-stream'});
+  }catch(e){ return null; }
+}
 
 async function saveToDevice(name,blob,quiet){
   const N=native();
@@ -1917,6 +1937,115 @@ async function autoBackup(force){
     bkStamp(ok);
     return ok;
   }catch(e){ return false; }
+}
+
+/* ---------- αντίγραφα στο Google Drive του χρήστη ----------
+   Στον δικό του λογαριασμό, στον φάκελο «GlenApps / ΦωτοΜέτρα».
+   Δικαίωμα drive.file: η εφαρμογή βλέπει ΜΟΝΟ τα αρχεία που έφτιαξε η ίδια,
+   ποτέ τα υπόλοιπα αρχεία του Drive. Οι φωτογραφίες είναι μέσα στο αντίγραφο,
+   γι' αυτό ανεβαίνει μία φορά την ημέρα — όχι σε κάθε αλλαγή.
+   Οι τρεις δικλείδες (ποτέ άδειο, φύλαξη του προηγούμενου αν λιγοστέψουν,
+   άδεια εφαρμογή → επαναφορά αντί ανεβάσματος) είναι μέσα στο antigrafa.js. */
+const GD_CLIENT='631139595852-r9uib4okhoh13nrb48bau1llqpoekik3.apps.googleusercontent.com';
+let GD_ON=false;
+function gdReady(){ return typeof window.Antigrafa!=='undefined'; }
+function gdDay(){ try{ return localStorage.getItem('fotometra-gd-day')||''; }catch(_){ return ''; } }
+function gdStamp(){ try{ localStorage.setItem('fotometra-gd-day',bkToday()); }catch(_){} }
+function gdInit(){
+  if(GD_ON||!gdReady()) return;
+  GD_ON=true;
+  Antigrafa.init({
+    app:'fotometra', parent:'GlenApps', folder:'ΦωτοΜέτρα', prefix:'fotometra-antigrafo',
+    clientId:GD_CLIENT,
+    getData:async()=>await backupBlob(),              // {blob,n}
+    count:d=>(d&&typeof d.n==='number')?d.n:null,
+    setData:async o=>await restoreObj(o),
+    onState:()=>{ if($('mGdSub')) gdFillMenu(); }
+  });
+}
+function gdFillMenu(){
+  const sub=$('mGdSub'), btn=$('mGd');
+  if(!sub) return;
+  if(!gdReady()){ sub.textContent=tr('δεν φόρτωσε — δοκίμασε με σύνδεση στο διαδίκτυο'); if(btn) btn.textContent=tr('—'); return; }
+  const st=Antigrafa.state;
+  if(st.busy){ sub.textContent=tr('σε εξέλιξη…'); if(btn) btn.textContent=tr('…'); return; }
+  if(st.error){ sub.textContent=st.error; sub.style.color='var(--danger)'; }
+  else if(st.signedIn){
+    const t=st.last?new Date(st.last).getTime():0;
+    sub.style.color=''; sub.textContent=tr('συνδεδεμένο')+' · '+tr('τελευταίο')+': '+tr(agoTxt(t));
+  } else { sub.style.color=''; sub.textContent=tr('αντίγραφο στον λογαριασμό σου, μία φορά την ημέρα'); }
+  if(btn) btn.textContent=tr(st.signedIn?'Αποσύνδεση':'Σύνδεση');
+}
+async function gdConnect(){
+  if(!gdReady()){ toast('Δεν φόρτωσε η σύνδεση με Google'); return; }
+  gdInit();
+  if(Antigrafa.state.signedIn){ Antigrafa.signOut(); toast(tr('Αποσυνδέθηκε το Drive')); gdFillMenu(); return; }
+  toast('Άνοιγμα σύνδεσης Google…');
+  const r=await Antigrafa.connect();
+  gdFillMenu();
+  if(r==='restore'){ closeSheet(); setTimeout(()=>gdRestoreSheet(true),200); return; }
+  if(r==='empty'){ toast('Δεν υπάρχει ακόμη τίποτα για αντίγραφο'); return; }
+  if(r===true){ gdStamp(); toast(tr('Έτοιμο — ανέβηκε στο Drive')); return; }
+  toast(Antigrafa.state.error||'Δεν έγινε η σύνδεση');
+}
+async function gdUpload(){
+  if(!gdReady()){ toast('Δεν φόρτωσε η σύνδεση με Google'); return; }
+  gdInit();
+  toast('Ανεβαίνει στο Drive…');
+  const r=await Antigrafa.uploadNow(false);
+  gdFillMenu();
+  if(r===true){ gdStamp(); toast(tr('Ανέβηκε στο Drive')); }
+  else if(r==='empty') toast('Δεν υπάρχει τίποτα για αντίγραφο');
+  else toast(Antigrafa.state.error||'Δεν ανέβηκε');
+}
+// Αυτόματο: μία φορά την ημέρα, σιωπηλά, μόνο αν έχει γίνει σύνδεση μία φορά.
+async function gdAuto(){
+  try{
+    if(!gdReady()) return false;
+    gdInit();
+    if(!Antigrafa.state.signedIn) return false;
+    if(gdDay()===bkToday()) return false;
+    const r=await Antigrafa.uploadNow(true);
+    if(r===true){ gdStamp(); gdFillMenu(); return true; }
+    return false;
+  }catch(e){ return false; }
+}
+async function gdRestoreSheet(auto){
+  if(!gdReady()){ toast('Δεν φόρτωσε η σύνδεση με Google'); return; }
+  gdInit();
+  openSheet('<h2>'+tr('Επαναφορά από το Drive')+'</h2><p class="hint">'+tr('Φορτώνει τη λίστα…')+'</p>');
+  const files=await Antigrafa.list();
+  const now=(await allRecsRaw()).length;
+  if(!files.length){
+    openSheet('<h2>'+tr('Επαναφορά από το Drive')+'</h2><p class="hint">'+
+      tr('Δεν βρέθηκε αντίγραφο στο Drive.')+(Antigrafa.state.error?('<br>'+esc(Antigrafa.state.error)):'')+'</p>');
+    return;
+  }
+  const rows=files.slice(0,20).map((f,i)=>{
+    const d=new Date(f.date);
+    const when=d.toLocaleDateString(S.lang==='en'?'en-GB':'el-GR',{day:'2-digit',month:'short',year:'numeric'})+
+               ' ' + ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+    const n=(f.n==null)?tr('άγνωστο πλήθος'):(f.n+' '+tr('εργασίες'));
+    const mb=f.size?(' · '+(f.size/1048576).toFixed(1)+' MB'):'';
+    const tag=f.prin?(' · <b>'+tr('φυλαγμένο πριν από αντικατάσταση')+'</b>'):'';
+    return '<div class="row"><div class="rowmain"><b>'+esc(when)+'</b><span>'+esc(n)+mb+tag+'</span></div>'+
+           '<button class="mini" data-gd="'+i+'">'+tr('Επαναφορά')+'</button></div>';
+  }).join('');
+  openSheet('<h2>'+tr('Επαναφορά από το Drive')+'</h2>'+
+    '<p class="hint">'+(auto?tr('Η εφαρμογή είναι άδεια και στο Drive υπάρχουν αντίγραφα. Διάλεξε ποιο να επιστρέψει.')
+                            :tr('Τώρα στο κινητό'))+
+    (auto?'':(': <b>'+now+' '+tr('εργασίες')+'</b>. '+tr('Η επαναφορά προσθέτει· δεν σβήνει ό,τι υπάρχει.')))+'</p>'+rows);
+  document.querySelectorAll('#sheet [data-gd]').forEach(b=>{
+    b.onclick=async()=>{
+      const f=files[+b.getAttribute('data-gd')];
+      if(f.n!=null && now>f.n && !confirm(tr('Το αντίγραφο έχει')+' '+f.n+' '+tr('εργασίες, τώρα έχεις')+' '+now+
+          '. '+tr('Να γίνει η επαναφορά;'))) return;
+      b.textContent=tr('…'); b.disabled=true;
+      const ok=await Antigrafa.restore(f.id);
+      if(ok){ closeSheet(); toast(tr('Η επαναφορά ολοκληρώθηκε')); }
+      else { b.disabled=false; b.textContent=tr('Επαναφορά'); toast(Antigrafa.state.error||'Δεν έγινε η επαναφορά'); }
+    };
+  });
 }
 
 /* ---------- δίχτυ ασφαλείας μέσα στη συσκευή ----------
@@ -2133,7 +2262,10 @@ async function doUpdate(){
    βάση "shared-backups" (έκδοση 1), αποθήκη "handles", κλειδί "root".
    Η ΦωτοΜέτρα γράφει ΜΟΝΟ στον δικό της υποφάκελο «ΦωτοΜέτρα».
    Χωρίς υποστήριξη (iPhone, Firefox) ή αν ο χρήστης αρνηθεί → κανονική λήψη. */
-const BK_DB='shared-backups', BK_STORE='handles', BK_KEY='root', BK_SUB='ΦωτοΜέτρα', BK_PRE='fotometra-antigrafo-';
+// Δικό της κλειδί («fotometra-root»), ώστε άλλη εφαρμογή να μην μπορεί να της το σβήσει.
+// Το παλιό κοινό κλειδί «root» διαβάζεται ακόμη μία φορά και μεταφέρεται, για να μη
+// χρειαστεί ο χρήστης να ξαναδιαλέξει τον φάκελο που έχει ήδη ορίσει.
+const BK_DB='shared-backups', BK_STORE='handles', BK_KEY='fotometra-root', BK_KEY_OLD='root', BK_SUB='ΦωτοΜέτρα', BK_PRE='fotometra-antigrafo-';
 function bkSupported(){ try{ return typeof window.showDirectoryPicker==='function'; }catch(_){ return false; } }
 function bkOpen(){
   return new Promise((res,rej)=>{
@@ -2151,11 +2283,13 @@ async function bkGetRoot(){
   try{
     const d=await bkOpen();
     if(!d.objectStoreNames.contains(BK_STORE)){ d.close(); return null; }
-    const v=await new Promise((res,rej)=>{ const q=d.transaction(BK_STORE,'readonly').objectStore(BK_STORE).get(BK_KEY); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
+    const get=k=>new Promise((res,rej)=>{ const q=d.transaction(BK_STORE,'readonly').objectStore(BK_STORE).get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
+    const pick=v=>{ if(v&&v.kind==='directory') return v; if(v&&v.handle&&v.handle.kind==='directory') return v.handle; return null; };
+    let h=pick(await get(BK_KEY)), moved=false;
+    if(!h){ h=pick(await get(BK_KEY_OLD)); moved=!!h; }   // μεταφορά από το παλιό κοινό κλειδί
     d.close();
-    if(v&&v.kind==='directory') return v;
-    if(v&&v.handle&&v.handle.kind==='directory') return v.handle;
-    return null;
+    if(h&&moved){ try{ await bkSetRoot(h); }catch(_){} }
+    return h;
   }catch(e){ return null; }
 }
 async function bkSetRoot(h){
@@ -2284,18 +2418,36 @@ async function folderRestoreSheet(){
 async function restoreAll(file){
   try{
     const o=JSON.parse(await file.text());
-    if(!o||o.app!=='fotometra'||!Array.isArray(o.items)){ toast('Δεν είναι αρχείο ΦωτοΜέτρα'); return; }
+    return await restoreObj(o);
+  }catch(e){ toast('Δεν διαβάστηκε το αρχείο'); return false; }
+}
+// Η ίδια επαναφορά, από έτοιμο αντικείμενο (το χρησιμοποιεί και η επαναφορά από το Drive).
+async function restoreObj(o){
+  try{
+    if(!o||o.app!=='fotometra'||!Array.isArray(o.items)){ toast('Δεν είναι αρχείο ΦωτοΜέτρα'); return false; }
     const d=await db();
+    // Κάθε εργασία χωριστά: μία χαλασμένη ΔΕΝ ρίχνει ολόκληρη την επαναφορά.
+    // Αν λείπει ή είναι χαλασμένη η φωτογραφία, η εργασία επιστρέφει με τις μετρήσεις της.
+    let good=0, lost=0, noimg=0;
     await new Promise((res,rej)=>{ const t=d.transaction('p','readwrite'); const st=t.objectStore('p');
       o.items.forEach(r=>{
-        const rec={id:r.id,kind:r.kind||undefined,name:r.name,date:r.date,folder:r.folder||'',anns:r.anns||[],scale:r.scale||null,unit:r.unit||'μ',owner:r.owner||'',blob:r.img?b64Blob(r.img,r.mime):null};
-        if(r.pages) rec.pages=r.pages.map(p=>({anns:p.anns||[],scale:p.scale||null,unit:p.unit||'μ',imgW:p.imgW,imgH:p.imgH,blob:p.img?b64Blob(p.img,p.mime):null}));
-        st.put(rec);
+        try{
+          const img=r.img?b64Blob(r.img,r.mime):null;
+          if(r.img&&!img) noimg++;
+          const rec={id:r.id,kind:r.kind||undefined,name:r.name,date:r.date,folder:r.folder||'',anns:r.anns||[],scale:r.scale||null,unit:r.unit||'μ',owner:r.owner||'',blob:img};
+          if(r.pages) rec.pages=r.pages.map(p=>{ const pi=p.img?b64Blob(p.img,p.mime):null; if(p.img&&!pi) noimg++;
+            return {anns:p.anns||[],scale:p.scale||null,unit:p.unit||'μ',imgW:p.imgW,imgH:p.imgH,blob:pi}; });
+          st.put(rec); good++;
+        }catch(_){ lost++; }
       });
       t.oncomplete=res; t.onerror=()=>rej(t.error); });
-    toast(tr('Επαναφέρθηκαν')+' '+o.items.length+' '+tr('εργασίες'));
+    let msg=tr('Επαναφέρθηκαν')+' '+good+' '+tr('εργασίες');
+    if(noimg) msg+=' · '+noimg+' '+tr('χωρίς φωτογραφία (οι μετρήσεις σώθηκαν)');
+    if(lost)  msg+=' · '+lost+' '+tr('δεν διαβάστηκαν');
+    toast(msg);
     if(!S.img) setTimeout(()=>{ if(!$('sheet').classList.contains('show')) projectsSheet(); },350);
-  }catch(e){ toast('Δεν διαβάστηκε το αρχείο'); }
+    return true;
+  }catch(e){ toast('Δεν διαβάστηκε το αρχείο'); return false; }
 }
 async function exportPng(){
   if(!S.img)return;
@@ -2865,8 +3017,8 @@ if(window.visualViewport){
 new ResizeObserver(fitCanvas).observe($('stage'));
 try{ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist(); }catch(_){}
 /* δίχτυ ασφαλείας, καθάρισμα κάδου και ημερήσιο αντίγραφο — αθόρυβα, μετά το άνοιγμα */
-setTimeout(()=>{ purgeBin(); safeSnap(); autoBackup(false); }, 4000);
-setInterval(()=>{ safeSnap(); autoBackup(false); }, 15*60000);
+setTimeout(()=>{ purgeBin(); safeSnap(); autoBackup(false); if(!EMBED){ gdInit(); setTimeout(gdAuto,6000); } }, 4000);
+setInterval(()=>{ safeSnap(); autoBackup(false); if(!EMBED) gdAuto(); }, 15*60000);
 try{ const l=localStorage.getItem('fotometra-lang'); if(l==='el'||l==='en')S.lang=l; }catch(_){}
 /* Γλώσσα από τη διεύθυνση (π.χ. ...?lang=en) — υπερισχύει, χωρίς να αλλάζει
    τη μόνιμη επιλογή του χρήστη. Χωρίς αυτήν, η εφαρμογή ανοίγει πάντα ελληνικά. */
@@ -2923,7 +3075,7 @@ if(QP.get('flat')==='1'){
 })();
 
 /* ---------- εγκατάσταση ως εφαρμογή ---------- */
-const APPV='2.9.10',APP_VERSION=APPV;
+const APPV='2.9.11',APP_VERSION=APPV;
 let deferredPrompt=null;
 let instDismissed=false; try{ instDismissed=!!localStorage.getItem('fotometra-noinst'); }catch(_){}
 function showInstBar(v){ const b=document.getElementById('instBar'); if(b)b.style.display=v?'flex':'none'; }
