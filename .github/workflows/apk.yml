@@ -158,20 +158,27 @@ jobs:
       - name: Εικονίδια από το icon-512.png
         run: |
           set -e
-          CONV=convert; command -v magick >/dev/null && CONV=magick
           test -f icon-512.png || { echo "Δεν βρέθηκε το icon-512.png στη ρίζα"; exit 1; }
-          for z in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
-            set -- $z
-            mkdir -p "ergo/app/src/main/res/mipmap-$1"
-            $CONV icon-512.png -resize "$2x$2" "ergo/app/src/main/res/mipmap-$1/ic_launcher.png"
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "ergo/app/src/main/res/mipmap-$d"
+            cp icon-512.png "ergo/app/src/main/res/mipmap-$d/ic_launcher.png"
           done
+          ls ergo/app/src/main/res/mipmap-*/ic_launcher.png
 
       - name: Εργαλεία Android
         run: |
-          set -e
-          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/android-sdk}}"
+          echo "Φάκελος εργαλείων: $SDK"
+          SDKMGR="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMGR" ]; then
+            SDKMGR="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n1)"
+          fi
+          if [ -n "$SDKMGR" ]; then
+            yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+            "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" || true
+          else
+            echo "Δεν βρέθηκε sdkmanager — θα τα κατεβάσει μόνο του το Gradle."
+          fi
 
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
