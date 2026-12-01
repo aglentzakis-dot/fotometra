@@ -1,0 +1,203 @@
+# ΦωτοΜέτρα — εφαρμογή Android από ΕΝΑ αρχείο
+
+name: ΦωτοΜέτρα — εφαρμογή Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  EKDOSI: "2.9.12"
+  PAKETO: "gr.glenapps.fotometra"
+  DIEFTHYNSI: "https://fotometra.glenapps.gr/index.html"
+  XENISTIS: "fotometra.glenapps.gr"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Λήψη του αποθετηρίου
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Δημιουργία του έργου Android
+        run: |
+          set -e
+          mkdir -p ergo/app/src/main/res/values
+
+          cat > ergo/settings.gradle <<'TELOS'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "fotometra"
+          include ':app'
+          TELOS
+
+          cat > ergo/build.gradle <<'TELOS'
+          plugins { id 'com.android.application' version '8.7.3' apply false }
+          TELOS
+
+          cat > ergo/gradle.properties <<'TELOS'
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          TELOS
+
+          cat > ergo/app/build.gradle <<TELOS
+          plugins { id 'com.android.application' }
+          android {
+              namespace '${PAKETO}'
+              compileSdk 35
+              defaultConfig {
+                  applicationId "${PAKETO}"
+                  minSdk 21
+                  targetSdk 35
+                  versionCode ${GITHUB_RUN_NUMBER}
+                  versionName "${EKDOSI}"
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      signingConfig signingConfigs.debug
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+          }
+          TELOS
+
+          cat > ergo/app/src/main/res/values/values.xml <<TELOS
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="appName">ΦωτοΜέτρα</string>
+              <string name="launchUrl">${DIEFTHYNSI}</string>
+              <string name="hostName">${XENISTIS}</string>
+              <string name="assetStatements">
+                  [{
+                    \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"],
+                    \\"target\\": { \\"namespace\\": \\"web\\", \\"site\\": \\"https://${XENISTIS}\\" }
+                  }]
+              </string>
+              <color name="colorPrimary">#1a2a4a</color>
+              <color name="backgroundColor">#0f1318</color>
+              <color name="navigationColor">#0f1318</color>
+              <style name="Theme.FotoMetra" parent="Theme.AppCompat.NoActionBar">
+                  <item name="android:windowBackground">@color/backgroundColor</item>
+              </style>
+          </resources>
+          TELOS
+
+          cat > ergo/app/src/main/AndroidManifest.xml <<'TELOS'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="@string/appName"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.FotoMetra">
+
+                  <meta-data android:name="asset_statements" android:resource="@string/assetStatements" />
+
+                  <activity
+                      android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+                      android:exported="true"
+                      android:label="@string/appName">
+                      <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/launchUrl" />
+                      <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/colorPrimary" />
+                      <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/navigationColor" />
+                      <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@mipmap/ic_launcher" />
+                      <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/backgroundColor" />
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                      <intent-filter android:autoVerify="true">
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="https" android:host="@string/hostName" />
+                      </intent-filter>
+                  </activity>
+
+                  <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false" />
+                  <activity android:name="com.google.androidbrowserhelper.trusted.WebViewFallbackActivity"
+                      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"
+                      android:exported="false" />
+                  <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                      </intent-filter>
+                  </service>
+              </application>
+          </manifest>
+          TELOS
+
+          echo "--- αρχεία που φτιάχτηκαν ---"
+          find ergo -type f
+
+      - name: Εικονίδια από το icon-512.png
+        run: |
+          set -e
+          CONV=convert; command -v magick >/dev/null && CONV=magick
+          test -f icon-512.png || { echo "Δεν βρέθηκε το icon-512.png στη ρίζα"; exit 1; }
+          for z in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $z
+            mkdir -p "ergo/app/src/main/res/mipmap-$1"
+            $CONV icon-512.png -resize "$2x$2" "ergo/app/src/main/res/mipmap-$1/ic_launcher.png"
+          done
+
+      - name: Εργαλεία Android
+        run: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Μεταγλώττιση
+        working-directory: ergo
+        run: gradle --no-daemon assembleRelease
+
+      - name: Αποτύπωμα κλειδιού
+        run: |
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" \
+                  -alias androiddebugkey -storepass android -keypass android 2>/dev/null \
+            | grep -i "SHA256:" || echo "(δεν βρέθηκε αποτύπωμα)"
+
+      - name: Ανάρτηση του .apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          APK=$(find ergo/app/build/outputs/apk/release -name '*.apk' | head -n1)
+          test -n "$APK" || { echo "Δεν παρήχθη αρχείο .apk"; exit 1; }
+          OUT="fotometra-${EKDOSI}.apk"
+          cp "$APK" "$OUT"
+          ls -lh "$OUT"
+          gh release create "apk-${EKDOSI}-${GITHUB_RUN_NUMBER}" "$OUT" \
+            --title "ΦωτοΜέτρα ${EKDOSI}" \
+            --notes "Δοκιμαστικό αρχείο εγκατάστασης, υπογεγραμμένο με κλειδί δοκιμών. ΔΕΝ ανεβαίνει έτσι στο Google Play."
