@@ -66,10 +66,18 @@ jobs:
                   versionCode ${GITHUB_RUN_NUMBER}
                   versionName "${EKDOSI}"
               }
+              signingConfigs {
+                  anevasma {
+                      storeFile file(System.getenv("KS_FILE"))
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias "fotometra"
+                      keyPassword System.getenv("KS_PASS")
+                  }
+              }
               buildTypes {
                   release {
                       minifyEnabled false
-                      signingConfig signingConfigs.debug
+                      signingConfig signingConfigs.anevasma
                   }
               }
               compileOptions {
@@ -185,6 +193,15 @@ jobs:
             echo "Δεν βρέθηκε sdkmanager — θα τα κατεβάσει μόνο του το Gradle."
           fi
 
+      - name: Κλειδί υπογραφής
+        env:
+          KS_B64: ${{ secrets.FOTOMETRA_KLEIDI_B64 }}
+        run: |
+          set -e
+          test -n "$KS_B64" || { echo "Λείπει το κρυφό κλειδί FOTOMETRA_KLEIDI_B64 στις ρυθμίσεις του αποθετηρίου"; exit 1; }
+          printf '%s' "$KS_B64" | tr -d '\n' | base64 -d > "$RUNNER_TEMP/anevasma.jks"
+          ls -l "$RUNNER_TEMP/anevasma.jks"
+
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -192,13 +209,17 @@ jobs:
 
       - name: Μεταγλώττιση
         working-directory: ergo
+        env:
+          KS_FILE: ${{ runner.temp }}/anevasma.jks
+          KS_PASS: ${{ secrets.FOTOMETRA_KLEIDI_KODIKOS }}
         run: gradle --no-daemon assembleRelease
 
-      - name: Αποτύπωμα κλειδιού
+      - name: Αποτύπωμα κλειδιού (δημόσιο — πρέπει να ταιριάζει με το assetlinks.json)
+        env:
+          KS_PASS: ${{ secrets.FOTOMETRA_KLEIDI_KODIKOS }}
         run: |
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" \
-                  -alias androiddebugkey -storepass android -keypass android 2>/dev/null \
-            | grep -i "SHA256:" || echo "(δεν βρέθηκε αποτύπωμα)"
+          keytool -list -v -keystore "$RUNNER_TEMP/anevasma.jks" -alias fotometra \
+                  -storepass "$KS_PASS" 2>/dev/null | grep -i "SHA256:" || echo "(δεν διαβάστηκε)"
 
       - name: Ανάρτηση του .apk
         env:
@@ -212,4 +233,4 @@ jobs:
           ls -lh "$OUT"
           gh release create "apk-${EKDOSI}-${GITHUB_RUN_NUMBER}" "$OUT" \
             --title "ΦωτοΜέτρα ${EKDOSI}" \
-            --notes "Δοκιμαστικό αρχείο εγκατάστασης, υπογεγραμμένο με κλειδί δοκιμών. ΔΕΝ ανεβαίνει έτσι στο Google Play."
+            --notes "Υπογεγραμμένο με το κανονικό κλειδί μεταφόρτωσης GlenApps."
