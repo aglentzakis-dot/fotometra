@@ -118,9 +118,18 @@
     });
   }
 
+  /* Η σιωπηλή ανανέωση διακριτικού ανοίγει ΠΡΑΓΜΑΤΙΚΟ παραθυράκι της Google που
+     αναβοσβήνει. Γι' αυτό: μετά από αποτυχημένη σιωπηλή προσπάθεια δεν
+     ξαναδοκιμάζουμε για 12 ώρες, και ποτέ δεν τη ζητάμε «για καλό και για κακό».
+     Μόνο όταν υπάρχει πραγματικό ανέβασμα να γίνει. */
+  function silentBlocked() { return Date.now() < (lsGet(key("silentBlock"), 0) || 0); }
+  function blockSilent(hours) { lsSet(key("silentBlock"), Date.now() + hours * 3600000); }
+  function clearSilentBlock() { lsSet(key("silentBlock"), 0); }
+
   /* interactive=false: δοκιμάζει σιωπηλά· δεν ανοίγει ποτέ οθόνη σύνδεσης μόνο του. */
   function getToken(interactive) {
     if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
+    if (!interactive && silentBlocked()) return Promise.resolve(null);
     return ensureClient().then(function (tc) {
       if (!tc) return null;
       return new Promise(function (res) {
@@ -131,13 +140,14 @@
             token = resp.access_token;
             tokenExp = Date.now() + ((resp.expires_in || 3600) * 1000);
             state.signedIn = true; state.error = "";
-            lsSet(key("signed"), true); emit(); res(token);
+            lsSet(key("signed"), true); clearSilentBlock(); emit(); res(token);
           } else {
             if (interactive) state.error = "Η σύνδεση δεν ολοκληρώθηκε.";
+            else blockSilent(12);
             res(null);
           }
         };
-        tc.error_callback = function () { done = true; res(null); };
+        tc.error_callback = function () { done = true; if (!interactive) blockSilent(12); res(null); };
         try { tc.requestAccessToken({ prompt: interactive ? "" : "none" }); }
         catch (e) { res(null); }
         setTimeout(function () { if (!done) res(null); }, interactive ? 120000 : 8000);
@@ -275,11 +285,12 @@
       if (!cfg.count) cfg.count = function () { return null; };
       state.last = lsGet(key("last"), null);
       state.pending = lsGet(key("pending"), false);
-      if (lsGet(key("signed"), false)) {
-        getToken(false).then(function (t) {
-          if (t && state.pending) Antigrafa.uploadNow(true);
-        });
-      } else { loadGis(); }
+      /* ΔΕΝ ζητάμε διακριτικό στο ξεκίνημα: θα άνοιγε παραθυράκι Google σε κάθε
+         άνοιγμα της εφαρμογής, χωρίς να υπάρχει καν κάτι να ανέβει. Η κατάσταση
+         «συνδεδεμένο» διαβάζεται από την αποθήκη· το διακριτικό ζητείται μόνο
+         τη στιγμή που χρειάζεται πραγματικά. */
+      state.signedIn = !!lsGet(key("signed"), false);
+      loadGis();
       return Antigrafa;
     },
 

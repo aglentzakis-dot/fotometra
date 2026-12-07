@@ -2,8 +2,8 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2.9.11">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EgiKzUMtHCii+Aa5F5nswLWrWdjiwscchp62HQzB0L8=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://aglentzakis-dot.github.io https://*.glenapps.gr https://*.googleusercontent.com; connect-src 'self' data: blob: https://aglentzakis-dot.github.io https://*.glenapps.gr https://accounts.google.com https://www.googleapis.com https://*.googleapis.com; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-src 'self' https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="app-version" content="2.9.14">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-97qJoRIWfGJeOhibKmj5Is6cApoegiaxhOrzhHdy/YA=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://aglentzakis-dot.github.io https://*.glenapps.gr https://*.googleusercontent.com; connect-src 'self' data: blob: https://aglentzakis-dot.github.io https://*.glenapps.gr https://accounts.google.com https://www.googleapis.com https://*.googleapis.com; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-src 'self' https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <script src="plaisio.js"></script>
 <script src="efarmoges-mas.js"></script>
@@ -77,6 +77,38 @@ body.home-open #top{ position:relative; z-index:41 }
   display:flex; align-items:center; gap:6px; max-width:calc(100% - 16px);
 }
 #scaleTag.warn{color:var(--danger)}
+/* «Οι εργασίες μου» στην κεντρική οθόνη — σαν φάκελος με τα αρχεία σου */
+.cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;
+  background:var(--accent);color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+#recent{width:100%;max-width:420px;margin:14px auto 0;text-align:left;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);overflow:hidden}
+#recent .rhead{display:flex;align-items:center;gap:6px;padding:9px 11px;
+  border-bottom:1px solid var(--line);font-size:13px;background:var(--panel2,transparent)}
+#recent .rhead #recN{color:var(--muted);font-size:12px;font-weight:700}
+#recent .rall{margin-left:auto;border:0;background:transparent;color:var(--accent);
+  font-size:12px;font-weight:700;padding:4px 2px}
+#recList .ri{display:flex;align-items:center;gap:10px;padding:8px 11px;
+  border-top:1px solid var(--line);cursor:pointer;background:transparent;width:100%;text-align:left}
+#recList .ri:first-child{border-top:0}
+#recList .ri img,#recList .ri .noimg{width:42px;height:42px;border-radius:8px;object-fit:cover;
+  flex:0 0 auto;background:var(--line)}
+#recList .ri .noimg{display:flex;align-items:center;justify-content:center;font-size:17px}
+#recList .ri .rt{min-width:0;flex:1}
+#recList .ri .rt b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#recList .ri .rt span{display:block;font-size:11px;color:var(--muted)}
+/* Υπενθύμιση αντιγράφου — στην κύρια οθόνη, όχι κρυμμένη στις ρυθμίσεις */
+#bkTag{
+  position:absolute; left:8px; right:8px; top:40px; background:var(--panel);
+  border:1px solid var(--danger); border-left:4px solid var(--danger);
+  border-radius:9px; padding:7px 9px; font-size:11px; font-weight:700; color:var(--danger);
+  box-shadow:var(--shadow); display:none; align-items:center; gap:8px; z-index:6;
+}
+#bkTag button{
+  margin-left:auto; flex:0 0 auto; border:0; border-radius:7px; padding:5px 9px;
+  background:var(--danger); color:#fff; font-size:11px; font-weight:700;
+}
+#bkTag .x{background:transparent; color:var(--muted); padding:5px 6px; margin-left:0}
 #selBar{position:absolute; left:8px; top:8px; display:flex; gap:6px; z-index:3}
 #selBar .zb{width:42px;height:42px;font-size:17px}
 #loupe{position:absolute; width:124px; height:124px; border-radius:50%; border:3px solid #fff;
@@ -222,10 +254,20 @@ ul.tips{margin:8px 0 0 16px;padding:0;font-size:12.5px;line-height:1.6;color:var
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
       <button class="tbtn primary" id="bCam">📸 Κάμερα</button>
       <button class="tbtn" id="bFile">🗂️ Από αρχεία</button>
-      <button class="tbtn" id="bSaved2">💾 Οι εργασίες μου</button>
+      <button class="tbtn" id="bSaved2">💾 Οι εργασίες μου <span id="bSavedN" class="cnt" style="display:none"></span></button>
+    </div>
+    <div id="recent" style="display:none">
+      <div class="rhead">🗂️ <b>Οι εργασίες μου</b> <span id="recN"></span>
+        <button class="rall" id="recAll">Όλες</button></div>
+      <div id="recList"></div>
     </div>
   </div>
   <div id="scaleTag" style="display:none"></div>
+  <div id="bkTag">
+    <span id="bkTagTxt"></span>
+    <button id="bkTagGo">Αντίγραφο τώρα</button>
+    <button class="x" id="bkTagX" title="Όχι τώρα">✕</button>
+  </div>
   <div id="selBar" style="display:none">
     <button class="zb" id="selEdit" title="Αλλαγή">✏️</button>
     <button class="zb" id="selDel" title="Διαγραφή">🗑️</button>
@@ -1085,15 +1127,47 @@ async function goHome(){
   S.img=null; S.blob=null; S.sel=null;
   $('empty').style.display='flex'; $('zoomBox').style.display='none'; $('histBox').style.display='none';
   updateEnabled(); refreshOpts(); draw(); scaleTag();
-  try{ const all=await allRecs(); if(all.length) projectsSheet(); }catch(e){}
+  // Δεν ανοίγει πια από μόνη της η λίστα σε παράθυρο: οι εργασίες φαίνονται
+  // πλέον κατευθείαν στην κεντρική οθόνη.
+  try{ await fillRecent(); }catch(e){}
+}
+/* Στη βασική οθόνη το «πίσω» δεν πετάει έξω κατευθείαν: ρωτάει πρώτα. Κρατάμε
+   μία εφεδρική θέση στο ιστορικό, ώστε να προλάβουμε το φύγε. Αν ο χρήστης πει
+   «Έξοδος», αφήνουμε το επόμενο «πίσω» να περάσει κανονικά.
+   Μέσα στο Δρομολόγιο (πλαίσιο) δεν ισχύει τίποτα από αυτά. */
+let exitAsked=false, exitOk=false;
+function navGuardArm(){
+  if(!NAV_ON||EMBED) return;
+  try{ if(!(history.state&&history.state.fmGuard)) history.pushState({fmGuard:1},''); }catch(_){}
+}
+function askExit(){
+  if(exitAsked) return;
+  exitAsked=true;
+  navGuardArm();                                  // ξαναβάζουμε τη θέση που μόλις καταναλώθηκε
+  openSheet('<h2>'+tr('Έξοδος από τη ΦωτοΜέτρα;')+'</h2>'+
+    '<p class="hint">'+tr('Η εργασία σου είναι αποθηκευμένη. Μπορείς να συνεχίσεις όποτε θες.')+'</p>'+
+    '<div class="row"><div class="rowmain"><b>'+tr('Μείνε στην εφαρμογή')+'</b>'+
+      '<span>'+tr('επιστροφή εκεί που ήσουν')+'</span></div>'+
+      '<button class="mini" id="exStay">'+tr('Μείνε')+'</button></div>'+
+    '<div class="row"><div class="rowmain"><b>'+tr('Έξοδος')+'</b>'+
+      '<span>'+tr('κλείνει η εφαρμογή')+'</span></div>'+
+      '<button class="mini del" id="exGo">'+tr('Έξοδος')+'</button></div>');
+  const done=()=>{ exitAsked=false; };
+  $('exStay').onclick=()=>{ closeSheet(); done(); };
+  $('exGo').onclick=()=>{
+    closeSheet(); done(); exitOk=true;
+    setTimeout(()=>{ try{ history.back(); }catch(_){} try{ window.close(); }catch(_){} }, 60);
+  };
 }
 if(NAV_ON) window.addEventListener('popstate',()=>{
   if(suppressPop){ suppressPop=false; return; }
+  if(exitOk) return;                              // ο χρήστης επέλεξε έξοδο: άφησέ το
   navLevel=Math.max(0,navLevel-1);
   if($('sheet').classList.contains('show')){ closeSheet(true); }
   else if(S.img){ autoSave().finally(goHome); }
-  // αλλιώς είμαστε ήδη στη βασική οθόνη· το επόμενο «πίσω» κλείνει κανονικά την εφαρμογή
+  else askExit();                                 // βασική οθόνη: ρώτα πριν βγεις
 });
+if(NAV_ON&&!EMBED) setTimeout(navGuardArm,800);
 
 function openSheet(html){
   if(NAV_ON && !$('sheet').classList.contains('show')){ sheetLevel=true; navEnter(); }
@@ -1271,7 +1345,7 @@ function editAnn(a,pre){
   if(a.type==='note'||a.type==='free'){ editNote(a); return; }
   const i=S.anns.indexOf(a)+1, auto=autoMeasure(a);
   const canScale=(a.type==='line'||a.type==='arrow'||a.type==='calib')&&a.pts.length>1;
-  const esc=t=>(t||'').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const esc=escHtml;
   openSheet(`<h2>#${i} · ${tr(TNAME[a.type]||a.type)}</h2>
     <p class="hint">Αυτόματη μέτρηση: <b>${auto||'—'}</b></p>
     <label class="fld">Δική σου διάσταση</label>
@@ -1395,15 +1469,30 @@ function focusAnn(id){
 }
 
 /* ---------- Ρυθμίσεις: πέντε κατηγορίες αντί για μια ατέλειωτη λίστα ---------- */
+/* Η «Ασφάλεια και αντίγραφα» μπαίνει ΠΡΩΤΗ: είναι αυτό που δεν πρέπει να
+   ξεχαστεί ποτέ, και ό,τι μπαίνει πρώτο είναι ό,τι βλέπεις πρώτο. */
 const MG=[
+  {k:'safe',ic:'🛡️',n:'Ασφάλεια και αντίγραφα', s:'αντίγραφα, Drive, κάδος, ανάκτηση'},
   {k:'meas',ic:'📐',n:'Μέτρηση και εμφάνιση',   s:'μονάδα, κλίμακα, αριθμοί, βέλος'},
   {k:'out', ic:'📤',n:'Αποστολή και εξαγωγή',   s:'φωτογραφία, πίνακας, αναφορά πελάτη'},
   {k:'proj',ic:'🗂️',n:'Εργασίες',              s:'άνοιγμα, όνομα, λίστα μετρήσεων'},
-  {k:'safe',ic:'🛡️',n:'Ασφάλεια και αντίγραφα', s:'αντίγραφα, κάδος, ανάκτηση'},
   {k:'app', ic:'⚙️',n:'Η εφαρμογή',            s:'γλώσσα, έκδοση, οδηγίες'}
 ];
 /* «Οι εφαρμογές μας» — κοινό efarmoges-mas.js (ίδια σελίδα σε όλες τις εφαρμογές GlenApps) */
 function efmNew(){try{return localStorage.getItem('efm-new-seen')!=='1'}catch(e){return false}}
+/* ---------- κίτρινη τελεία «νέο» στις ρυθμίσεις (κανόνας GlenApps) ----------
+   Ό,τι μπαίνει καινούριο σημαδεύεται με κίτρινη τελεία — στην κατηγορία και
+   στην ίδια τη γραμμή — και η τελεία ΣΒΗΝΕΙ μόλις ο χρήστης ανοίξει και τη δει.
+   Για να προστεθεί νέο: βάλε τον τίτλο της γραμμής στη λίστα της κατηγορίας
+   και ανέβασε το NEO_V στη νέα έκδοση. */
+const NEO_V='2.9.11';
+const NEO={ safe:['Αντίγραφο στο Google Drive','Ανέβασμα στο Drive τώρα','Επαναφορά από το Drive'] };
+let NEOSHOW={};
+const NEODOT=' <i class="efm-newdot" aria-label="νέο"></i>';
+function neoOn(g){ if(!NEO[g]||!NEO[g].length) return false;
+  try{ return localStorage.getItem('fotometra-neo-'+g)!==NEO_V; }catch(_){ return true; } }
+function neoSeen(g){ try{ localStorage.setItem('fotometra-neo-'+g,NEO_V); }catch(_){} }
+function neoDot(g,title){ return (NEOSHOW[g]&&NEO[g]&&NEO[g].indexOf(title)>=0)?NEODOT:''; }
 function appsSheet(){
   try{localStorage.setItem('efm-new-seen','1')}catch(e){}
   openSheet(`<h2>🧩 Οι εφαρμογές μας</h2><div id="efmFm"></div><div class="acts"><button class="primary" id="efmBack">Πίσω</button></div>`);
@@ -1413,7 +1502,7 @@ function appsSheet(){
 function menuSheet(){
   openSheet(`<h2>Ρυθμίσεις</h2>
     ${MG.map(g=>`<button class="grp" data-g="${g.k}"><span class="gi">${g.ic}</span>
-      <span class="gt"><b>${g.n}</b><span>${g.s}</span></span><span class="ga">›</span></button>`).join('')}
+      <span class="gt"><b>${g.n}${neoOn(g.k)?NEODOT:''}</b><span>${g.s}</span></span><span class="ga">›</span></button>`).join('')}
     <button class="grp" id="mApps"><span class="gi">🧩</span>
       <span class="gt"><b>Οι εφαρμογές μας${efmNew()?' <i class="efm-newdot" aria-label="νέο"></i>':''}</b><span>κι άλλες εφαρμογές GlenApps</span></span><span class="ga">›</span></button>
     <p class="hint" style="text-align:center">ΦωτοΜέτρα ${APPV} · <span id="mVerS"></span></p>
@@ -1427,11 +1516,13 @@ function menuSheet(){
 }
 function groupSheet(k){
   const g=MG.find(x=>x.k===k)||MG[0];
+  NEOSHOW[g.k]=neoOn(g.k);          // δείχνονται μία φορά, σε αυτό το άνοιγμα
   openSheet(`<h2><span>${g.ic}</span> <span>${g.n}</span></h2>${(MROWS[g.k]||(()=>''))()}
     <div class="acts"><button id="mUp">‹ Ρυθμίσεις</button><button class="primary" id="mClose">Κλείσιμο</button></div>`);
   $('mUp').onclick=menuSheet;
   $('mClose').onclick=closeSheet;
   bindMenu();
+  if(NEOSHOW[g.k]) neoSeen(g.k);    // τα είδε — η τελεία δεν ξαναβγαίνει
 }
 const MROWS={
   meas:()=>`
@@ -1454,9 +1545,9 @@ const MROWS={
     <div class="row"><div class="rowmain"><b>Ασφάλεια δεδομένων</b><span id="mSafe">αντίγραφα, κάδος, ανάκτηση — τίποτα δεν χάνεται</span></div><button class="mini" id="mSafeB">Άνοιγμα</button></div>
     <div class="row"><div class="rowmain"><b>Αντίγραφο ασφαλείας (όλα)</b><span id="mBackSub">ένα αρχείο με όλες τις εργασίες και τις φωτογραφίες</span></div><button class="mini" id="mBack">Δημιουργία</button></div>
     ${EMBED?'<div class="row"><div class="rowmain"><b>Αντίγραφο στο Google Drive</b><span>θέλει άνοιγμα της ΦωτοΜέτρα από μόνη της — μέσα στο Δρομολόγιο η σύνδεση Google δεν επιτρέπεται</span></div></div>'
-      :`<div class="row"><div class="rowmain"><b>Αντίγραφο στο Google Drive</b><span id="mGdSub">…</span></div><button class="mini" id="mGd">Σύνδεση</button></div>
-    <div class="row"><div class="rowmain"><b>Ανέβασμα στο Drive τώρα</b><span>χωρίς να περιμένεις το αυτόματο της ημέρας</span></div><button class="mini" id="mGdUp">Ανέβασμα</button></div>
-    <div class="row"><div class="rowmain"><b>Επαναφορά από το Drive</b><span>φέρνει πίσω τα πάντα σε νέο κινητό</span></div><button class="mini" id="mGdRest">Επαναφορά</button></div>`}
+      :`<div class="row"><div class="rowmain"><b>Αντίγραφο στο Google Drive${neoDot('safe','Αντίγραφο στο Google Drive')}</b><span id="mGdSub">…</span></div><button class="mini" id="mGd">Σύνδεση</button></div>
+    <div class="row"><div class="rowmain"><b>Ανέβασμα στο Drive τώρα${neoDot('safe','Ανέβασμα στο Drive τώρα')}</b><span>χωρίς να περιμένεις το αυτόματο της ημέρας</span></div><button class="mini" id="mGdUp">Ανέβασμα</button></div>
+    <div class="row"><div class="rowmain"><b>Επαναφορά από το Drive${neoDot('safe','Επαναφορά από το Drive')}</b><span>φέρνει πίσω τα πάντα σε νέο κινητό</span></div><button class="mini" id="mGdRest">Επαναφορά</button></div>`}
     <div class="row"><div class="rowmain"><b>Φάκελος αντιγράφων</b><span id="mFold">…</span></div><button class="mini" id="mFoldPick">Επιλογή φακέλου</button><button class="mini del" id="mFoldX" title="Να σταματήσει η χρήση του φακέλου" style="display:none">✕</button></div>
     <div class="row" id="mRestFRow"><div class="rowmain"><b>Επαναφορά από τον φάκελο</b><span>τα 10 νεότερα αντίγραφα — επαναφορά με ένα πάτημα</span></div><button class="mini" id="mRestF">Επαναφορά</button></div>
     <div class="row"><div class="rowmain"><b>Επαναφορά από αρχείο</b><span>φέρνει πίσω τα πάντα σε νέο κινητό ή μετά από καθάρισμα</span></div><button class="mini" id="mRest">Επαναφορά</button></div>
@@ -1770,6 +1861,42 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden&&camS)camS
 $('bCam').onclick=()=>openCam();
 $('bFile').onclick=()=>$('fFile').click();
 $('bSaved2').onclick=()=>projectsSheet();
+
+/* Η κεντρική οθόνη δείχνει πόσες εργασίες υπάρχουν και τις τελευταίες με
+   μικρογραφία και όνομα, σαν φάκελος. Μέχρι τώρα έπρεπε να πατήσεις κουμπί
+   για να μάθεις αν υπάρχει καν κάτι μέσα. */
+const REC_MAX=6;
+let recUrls=[];
+function recDrop(){ recUrls.forEach(u=>{ try{ URL.revokeObjectURL(u); }catch(_){} }); recUrls=[]; }
+async function fillRecent(){
+  const box=$('recent'), list=$('recList'), bn=$('bSavedN');
+  if(!box) return;
+  recDrop();
+  let all=[];
+  try{ all=await allRecs(); }catch(_){ all=[]; }
+  if(bn){ bn.textContent=all.length; bn.style.display=all.length?'inline-block':'none'; }
+  if(!all.length){ box.style.display='none'; list.innerHTML=''; return; }
+  $('recN').textContent='('+all.length+')';
+  all.sort((a,b)=>(b.date||0)-(a.date||0));
+  const d=(t)=>{ try{ return new Date(t).toLocaleDateString(S.lang==='en'?'en-GB':'el-GR',
+        {day:'2-digit',month:'short',year:'numeric'}); }catch(_){ return ''; } };
+  list.innerHTML = all.slice(0,REC_MAX).map(r=>{
+    let src='';
+    if(r.blob){ try{ src=URL.createObjectURL(r.blob); recUrls.push(src); }catch(_){} }
+    const n=(r.anns&&r.anns.length)||0;
+    const meta=d(r.date)+(n?(' · '+n+' '+tr('σημάδια')):'');
+    return '<button class="ri" data-rid="'+esc(r.id)+'">'+
+      (src?('<img src="'+esc(src)+'" alt="">'):'<span class="noimg">🖼️</span>')+
+      '<span class="rt"><b>'+esc(r.name||tr('Χωρίς όνομα'))+'</b><span>'+esc(meta)+'</span></span></button>';
+  }).join('');
+  const byId={}; all.forEach(r=>{ byId[r.id]=r; });
+  list.querySelectorAll('[data-rid]').forEach(b=>{
+    b.onclick=()=>{ const r=byId[b.getAttribute('data-rid')];
+      if(r) openProject(r); else projectsSheet(); };
+  });
+  $('recAll').onclick=()=>projectsSheet();
+  box.style.display='block';
+}
 $('bOpen').onclick=()=>{
   openSheet(`<h2>Νέα φωτογραφία</h2>
   <div class="acts" style="flex-direction:column">
@@ -1911,6 +2038,36 @@ async function backupBlob(){
 }
 function bkStamp(ok){ try{ if(ok){ localStorage.setItem('fotometra-bk-day',bkToday()); localStorage.setItem('fotometra-bk-at',String(Date.now())); } }catch(_){} }
 function bkLastAt(){ try{ return +(localStorage.getItem('fotometra-bk-at')||0)||0; }catch(_){ return 0; } }
+
+/* ---------- υπενθύμιση αντιγράφου στην κύρια οθόνη ----------
+   Μέχρι τώρα το «τελευταίο αντίγραφο: πριν Χ μέρες» φαινόταν μόνο αν άνοιγες
+   τις Ρυθμίσεις. Αν δεν τις ανοίξεις ποτέ, δεν το βλέπεις ποτέ. Εδώ βγαίνει
+   μπροστά, με κουμπί που κάνει το αντίγραφο επιτόπου. Το «✕» το σωπαίνει
+   μόνο για σήμερα — όχι για πάντα. */
+const BK_NAG_MERES=7;
+function bkCount(){                       // μόνο πλήθος, χωρίς να φορτωθούν οι φωτογραφίες
+  return db().then(d=>new Promise((res)=>{
+    try{ const q=d.transaction('p','readonly').objectStore('p').count();
+         q.onsuccess=()=>res(q.result||0); q.onerror=()=>res(0); }
+    catch(_){ res(0); }
+  })).catch(()=>0);
+}
+function bkSnoozed(){ try{ return localStorage.getItem('fotometra-bk-siopi')===bkToday(); }catch(_){ return false; } }
+async function bkRemind(){
+  const el=$('bkTag'); if(!el) return;
+  const hide=()=>{ el.style.display='none'; };
+  if(EMBED||bkSnoozed()) return hide();
+  const n=await bkCount(); if(!n) return hide();
+  const last=bkLastAt();
+  if(last && (Date.now()-last) < BK_NAG_MERES*864e5) return hide();
+  $('bkTagTxt').textContent = (last
+      ? tr('Τελευταίο αντίγραφο')+': '+tr(agoTxt(last))
+      : tr('Δεν έχει γίνει ποτέ αντίγραφο'))
+    + ' · ' + n + ' ' + (n===1?tr('εργασία'):tr('εργασίες'));
+  el.style.display='flex';
+  $('bkTagGo').onclick=()=>{ hide(); closeSheet(); setTimeout(safetySheet,120); };
+  $('bkTagX').onclick=()=>{ try{ localStorage.setItem('fotometra-bk-siopi',bkToday()); }catch(_){} hide(); };
+}
 async function backupAll(){
   let dir=null;
   try{ dir=await bkAppDir(true); }catch(_){ dir=null; }
@@ -1939,6 +2096,21 @@ async function autoBackup(force){
   }catch(e){ return false; }
 }
 
+/* Αντίγραφο στον φάκελο του κινητού μετά από ΚΑΘΕ καταχώρηση ή διόρθωση.
+   Γράφει στο ίδιο ημερήσιο αρχείο, ώστε να μη γεμίζει ο φάκελος: κρατά πάντα
+   την τελευταία κατάσταση της ημέρας. Περιμένει 20 δευτερόλεπτα ησυχίας, για
+   να μη γράφει σε κάθε γραμμή που τραβάς. Δεν ανοίγει τίποτα, δεν ρωτάει
+   τίποτα, δεν χρειάζεται δίκτυο. */
+let bkLocalTimer=null;
+function bkSoonLocal(){
+  if(EMBED) return;
+  if(bkLocalTimer) clearTimeout(bkLocalTimer);
+  bkLocalTimer=setTimeout(async()=>{
+    bkLocalTimer=null;
+    try{ await autoBackup(true); bkRemind(); }catch(_){}
+  }, 20000);
+}
+
 /* ---------- αντίγραφα στο Google Drive του χρήστη ----------
    Στον δικό του λογαριασμό, στον φάκελο «GlenApps / ΦωτοΜέτρα».
    Δικαίωμα drive.file: η εφαρμογή βλέπει ΜΟΝΟ τα αρχεία που έφτιαξε η ίδια,
@@ -1950,7 +2122,28 @@ const GD_CLIENT='631139595852-r9uib4okhoh13nrb48bau1llqpoekik3.apps.googleuserco
 let GD_ON=false;
 function gdReady(){ return typeof window.Antigrafa!=='undefined'; }
 function gdDay(){ try{ return localStorage.getItem('fotometra-gd-day')||''; }catch(_){ return ''; } }
-function gdStamp(){ try{ localStorage.setItem('fotometra-gd-day',bkToday()); }catch(_){} }
+function gdStamp(){ try{ localStorage.setItem('fotometra-gd-day',bkToday()); localStorage.setItem('fotometra-gd-at',String(Date.now())); }catch(_){} }
+function gdAt(){ try{ return +(localStorage.getItem('fotometra-gd-at')||0)||0; }catch(_){ return 0; } }
+
+/* Μετά από αλλαγή, αντίγραφο στο Drive χωρίς να περιμένουμε την επόμενη μέρα.
+   Με φρένο: το αντίγραφο έχει μέσα τις φωτογραφίες, οπότε δεν ανεβαίνει
+   συνέχεια — το πολύ μία φορά κάθε 6 ώρες, και πάντα σιωπηλά. */
+const GD_FRENO=6*3600*1000;
+let gdTimer=null;
+function gdSoon(){
+  if(EMBED||!gdReady()) return;
+  try{ if(!Antigrafa.state.signedIn) return; }catch(_){ return; }
+  if(Date.now()-gdAt() < GD_FRENO) return;
+  if(gdTimer) clearTimeout(gdTimer);
+  gdTimer=setTimeout(async()=>{
+    gdTimer=null;
+    try{
+      if(Date.now()-gdAt() < GD_FRENO) return;
+      const r=await Antigrafa.uploadNow(true);
+      if(r===true){ gdStamp(); gdFillMenu(); }
+    }catch(_){}
+  }, 90000);                               // 90 δευτερόλεπτα ησυχίας πρώτα
+}
 function gdInit(){
   if(GD_ON||!gdReady()) return;
   GD_ON=true;
@@ -2594,6 +2787,8 @@ async function autoSave(){
     await new Promise((res,rej)=>{ const t=d.transaction('p','readwrite'); t.objectStore('p').put(rec); t.oncomplete=res; t.onerror=()=>rej(t.error); });
     try{ localStorage.setItem('fotometra-last:'+S.owner,S.projId); }catch(_){}
     lastSaved=sig;
+    try{ bkSoonLocal(); }catch(_){}        // αντίγραφο στον φάκελο του κινητού: ΠΑΝΤΑ
+    try{ gdSoon(); }catch(_){}             // στο Drive: με φρένο, για να μη φάει δεδομένα
     if(S.autoDev&&native()) sharePng(true);
     const b=$('autoTag'); if(b){ b.textContent='💾 αποθηκεύτηκε'; b.style.opacity=1; setTimeout(()=>{b.style.opacity=0;},1400); }
   }catch(e){}
@@ -2632,7 +2827,15 @@ async function saveProject(){
   };
 }
 /* ---------- διαχειριστής εργασιών & φακέλων ---------- */
-function esc(t){ return String(t||'').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+/* Καθαρισμός κειμένου πριν μπει σε HTML. Το & πρώτο — αλλιώς ξανα-κωδικοποιεί
+   όσα βάζουν τα υπόλοιπα. Καλύπτει και το απλό εισαγωγικό, ώστε να είναι
+   ασφαλές ακόμη κι αν αύριο κάποιο γνώρισμα γραφτεί με μονά εισαγωγικά. */
+function escHtml(t){
+  return String(t==null?'':t)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function esc(t){ return escHtml(t); }
 function joinPath(p,n){ return p?(p+'/'+n):n; }
 function dstr(d){ return new Date(d).toLocaleDateString(S.lang==='en'?'en-GB':'el-GR',{day:'2-digit',month:'short',year:'numeric'}); }
 
@@ -2941,7 +3144,19 @@ function setTool(t){
   if(t==='angle')toast('Τρία πατήματα: άκρη, κορυφή, άκρη');
   draw(); refreshOpts();
 }
+/* Τα χρώματα και το πάχος αφορούν μόνο τα εργαλεία που σχεδιάζουν. Όταν δεν
+   χρειάζονται, κρύβονται — έτσι οι διακόπτες «Σημάδια / Αρίθμηση / Κείμενο»
+   έρχονται μπροστά αντί να μένουν εκτός οθόνης, δεξιά από τη σειρά. */
+const TOOLS_XROMA=['note','line','poly','angle','free','arrow','rect','circle','text'];
+function optsXroma(){ return TOOLS_XROMA.includes(S.tool) || !!S.sel; }
 function refreshOpts(){
+  const showC=optsXroma();
+  const sw=$('swatches'), wr=$('wRange'), wn=$('wNum');
+  if(sw) sw.style.display = showC?'flex':'none';
+  if(wr) wr.style.display = showC?'':'none';
+  if(wn) wn.style.display = showC?'':'none';
+  const op=$('opts');
+  if(op) op.querySelectorAll(':scope > .sep').forEach((s,i)=>{ if(i<2) s.style.display = showC?'':'none'; });
   $('swatches').querySelectorAll('[data-c]').forEach(s=>s.classList.toggle('on',s.dataset.c===S.color));
   $('cSnap').classList.toggle('on',S.snap);
   const sb=$('selBar'); if(sb)sb.style.display=(S.img&&S.sel)?'flex':'none';
@@ -3017,8 +3232,9 @@ if(window.visualViewport){
 new ResizeObserver(fitCanvas).observe($('stage'));
 try{ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist(); }catch(_){}
 /* δίχτυ ασφαλείας, καθάρισμα κάδου και ημερήσιο αντίγραφο — αθόρυβα, μετά το άνοιγμα */
-setTimeout(()=>{ purgeBin(); safeSnap(); autoBackup(false); if(!EMBED){ gdInit(); setTimeout(gdAuto,6000); } }, 4000);
-setInterval(()=>{ safeSnap(); autoBackup(false); if(!EMBED) gdAuto(); }, 15*60000);
+setTimeout(()=>{ try{ fillRecent(); }catch(_){} }, 600);
+setTimeout(()=>{ purgeBin(); safeSnap(); autoBackup(false); bkRemind(); if(!EMBED){ gdInit(); setTimeout(gdAuto,6000); } }, 4000);
+setInterval(()=>{ safeSnap(); autoBackup(false); bkRemind(); if(!EMBED) gdAuto(); }, 15*60000);
 try{ const l=localStorage.getItem('fotometra-lang'); if(l==='el'||l==='en')S.lang=l; }catch(_){}
 /* Γλώσσα από τη διεύθυνση (π.χ. ...?lang=en) — υπερισχύει, χωρίς να αλλάζει
    τη μόνιμη επιλογή του χρήστη. Χωρίς αυτήν, η εφαρμογή ανοίγει πάντα ελληνικά. */
@@ -3069,13 +3285,15 @@ if(QP.get('flat')==='1'){
     }catch(e){}
   })();
 } else if(QP.get('flat')!=='1') {
-  (async()=>{ try{ const all=await allRecs(); if(all.length) projectsSheet(); }catch(e){} })();
+  // Δεν ανοίγει πια λίστα σε παράθυρο στο ξεκίνημα: οι εργασίες φαίνονται
+  // κατευθείαν στην κεντρική οθόνη, με μικρογραφία και όνομα.
+  (async()=>{ try{ await fillRecent(); }catch(e){} })();
 }
 (async()=>{ try{ if(window.claude&&window.claude.use) dl=await window.claude.use('downloads'); }catch(_){}
 })();
 
 /* ---------- εγκατάσταση ως εφαρμογή ---------- */
-const APPV='2.9.11',APP_VERSION=APPV;
+const APPV='2.9.14',APP_VERSION=APPV;
 let deferredPrompt=null;
 let instDismissed=false; try{ instDismissed=!!localStorage.getItem('fotometra-noinst'); }catch(_){}
 function showInstBar(v){ const b=document.getElementById('instBar'); if(b)b.style.display=v?'flex':'none'; }
