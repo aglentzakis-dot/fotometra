@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "gr.glenapps.fotometra",
+      "sha256_cert_fingerprints": [
+        "D9:8C:4E:74:A9:8B:51:F0:2C:99:B7:97:DC:EA:56:2A:E2:2C:3F:DA:24:58:33:AF:76:E9:84:84:5C:51:B3:76"
+      ]
+    }
+  }
+]
